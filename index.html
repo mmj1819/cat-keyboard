@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deny Everything: The Cat on the Keyboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: linear-gradient(160deg,#2b2440,#4a3566 60%,#6b4a7a); color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px 14px 40px; }
+  h1 { font-size: clamp(22px,5vw,36px); text-align:center; margin: 8px 0 4px; }
+  .sub { opacity:.85; text-align:center; margin-bottom:18px; font-size:15px; }
+  .stage { background: rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18); border-radius:20px; padding:22px; width:min(680px,100%); text-align:center; backdrop-filter: blur(4px); }
+  .cat { font-size: 110px; line-height:1.1; transition: transform .35s ease; display:inline-block; cursor:pointer; user-select:none; }
+  .cat.wiggle { animation: wiggle .45s ease; }
+  .cat.purr { animation: purr 1.2s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-7deg) scale(1.05)} 75%{transform:rotate(7deg) scale(1.05)} }
+  @keyframes purr { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+  .speech { background:#fff; color:#33254d; border-radius:16px; padding:12px 16px; margin:14px auto; max-width:520px; font-size:17px; font-weight:600; min-height:52px; display:flex; align-items:center; justify-content:center; }
+  .meters { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:12px 0 4px; font-size:14px; }
+  .meter { width:200px; text-align:left; }
+  .bar { height:14px; background:rgba(255,255,255,.2); border-radius:8px; overflow:hidden; margin-top:4px; }
+  .fill { height:100%; width:0%; border-radius:8px; transition: width .5s ease; }
+  #moodFill { background: linear-gradient(90deg,#ff8fab,#ffb3c6); }
+  #trustFill { background: linear-gradient(90deg,#ffd166,#ffe29a); }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:18px 0 6px; }
+  button { font-size:16px; font-weight:700; padding:12px 18px; border:none; border-radius:14px; cursor:pointer; background:#ffd166; color:#4a2c00; transition: transform .12s ease, background .2s; }
+  button:hover { transform: translateY(-2px); background:#ffdf8e; }
+  button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+  .typebox { width:min(680px,100%); margin-top:20px; background: rgba(0,0,0,.25); border-radius:16px; padding:16px; }
+  .typebox label { font-weight:700; display:block; margin-bottom:8px; }
+  textarea { width:100%; min-height:90px; border-radius:12px; border:2px solid rgba(255,255,255,.3); background:rgba(255,255,255,.95); color:#222; font-size:16px; padding:12px; resize:vertical; }
+  .hint { font-size:13px; opacity:.8; margin-top:8px; }
+  .win { display:none; margin-top:18px; background:#2e7d4f; border-radius:16px; padding:18px; font-size:18px; font-weight:700; }
+  .win.show { display:block; }
+  #resetBtn { background:#fff; color:#4a3566; margin-top:14px; }
+  .paw { position:fixed; font-size:26px; pointer-events:none; animation: fall 1.4s ease-in forwards; z-index:5; }
+  @keyframes fall { to { transform: translateY(46vh) rotate(40deg); opacity:0; } }
+</style>
+</head>
+<body>
+  <h1>🐾 Deny Everything</h1>
+  <p class="sub">The cat is on your keyboard. The cat says no. Win the cat over, or never type again.</p>
+
+  <div class="stage">
+    <div class="cat" id="cat" role="img" aria-label="A very stubborn cat sitting on a keyboard">🐱</div>
+    <div class="speech" id="speech" aria-live="polite">"No. This keyboard is mine now."</div>
+
+    <div class="meters">
+      <div class="meter">😾 Mood <span id="moodVal">0%</span><div class="bar"><div class="fill" id="moodFill"></div></div></div>
+      <div class="meter">💛 Trust <span id="trustVal">0%</span><div class="bar"><div class="fill" id="trustFill"></div></div></div>
+    </div>
+
+    <div class="actions">
+      <button id="foodBtn">🍗 Offer food</button>
+      <button id="playBtn">🧶 Play</button>
+      <button id="scratchBtn">✋ Scratch chin</button>
+      <button id="negotiateBtn">🤝 Negotiate</button>
+      <button id="ignoreBtn">🙄 Ignore</button>
+    </div>
+
+    <div class="win" id="win">🎉 The cat is purring and has graciously moved ONE paw off the keyboard. You may type. This is the greatest honor a cat can give.</div>
+    <button id="resetBtn">↺ Reset — new cat, same attitude</button>
+  </div>
+
+  <div class="typebox">
+    <label for="typing">⌨️ Your important document (try typing):</label>
+    <textarea id="typing" placeholder="Dear boss, the report is almost done..."></textarea>
+    <p class="hint" id="typeHint">The cat is watching your fingers. It has opinions.</p>
+  </div>
+
+<script>
+  let mood = 0, trust = 0, won = false;
+  const counts = { food:0, play:0, scratch:0, negotiate:0, ignore:0 };
+  const cat = document.getElementById('cat');
+  const speech = document.getElementById('speech');
+  const lines = {
+    food: [
+      '"No. ...Is that chicken?"',
+      '"I deny this snack. I will eat it while denying it."',
+      '"More. This changes nothing. More."',
+      '"Fine. You may be my servant."'
+    ],
+    play: [
+      '"No. I do not chase string. The string chases ME."',
+      '"...One paw. That is all you get."',
+      '"I am NOT having fun. My tail is lying."',
+      '"Okay that was adequate. Again."'
+    ],
+    scratch: [
+      '"No touching. ...Slightly to the left."',
+      '"I deny enjoying this."',
+      '"Purr? That was the keyboard vibrating."',
+      '"You have found the spot. Do not stop. Ever."'
+    ],
+    negotiate: [
+      '"No. My terms: the keyboard, the chair, and your dignity."',
+      '"Counter-offer denied. But I respect the attempt."',
+      '"Half the keyboard. Final offer. Take it or nap."',
+      '"Deal. I keep the warm spot, you keep your job."'
+    ],
+    ignore: [
+      '"No— wait. You cannot ignore ME. I ignore YOU."',
+      '"Hello? I am being adorable on your keyboard."',
+      '"Fine. FINE. I will sit here louder."',
+      '"...Please. A little attention. I deny needing it."'
+    ]
+  };
+  const gains = { food:[14,10], play:[16,8], scratch:[12,14], negotiate:[8,16], ignore:[-6,4] };
+
+  function render() {
+    mood = Math.max(0, Math.min(100, mood));
+    trust = Math.max(0, Math.min(100, trust));
+    document.getElementById('moodFill').style.width = mood + '%';
+    document.getElementById('trustFill').style.width = trust + '%';
+    document.getElementById('moodVal').textContent = mood + '%';
+    document.getElementById('trustVal').textContent = trust + '%';
+    cat.textContent = won ? '😻' : mood >= 70 ? '😸' : mood >= 40 ? '😼' : mood >= 15 ? '🙀' : '😾';
+    if (!won && mood >= 80 && trust >= 70) winGame();
+  }
+  function act(kind) {
+    if (won) return;
+    const i = Math.min(counts[kind], lines[kind].length - 1);
+    counts[kind]++;
+    speech.textContent = lines[kind][i];
+    mood += gains[kind][0]; trust += gains[kind][1];
+    cat.classList.remove('wiggle'); void cat.offsetWidth; cat.classList.add('wiggle');
+    if (kind === 'food' || kind === 'play') dropPaws();
+    render();
+  }
+  function dropPaws() {
+    for (let n = 0; n < 6; n++) {
+      const p = document.createElement('div');
+      p.className = 'paw'; p.textContent = '🐾';
+      p.style.left = (15 + Math.random() * 70) + 'vw';
+      p.style.top = '10vh';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1500);
+    }
+  }
+  function winGame() {
+    won = true;
+    cat.classList.add('purr');
+    speech.textContent = '"...Purr. You may type now. I will supervise."';
+    document.getElementById('win').classList.add('show');
+    document.getElementById('typeHint').textContent = 'The keyboard is yours. The cat remains, obviously.';
+    ['foodBtn','playBtn','scratchBtn','negotiateBtn','ignoreBtn'].forEach(id => document.getElementById(id).disabled = true);
+    dropPaws(); setTimeout(dropPaws, 400);
+  }
+  document.getElementById('foodBtn').onclick = () => act('food');
+  document.getElementById('playBtn').onclick = () => act('play');
+  document.getElementById('scratchBtn').onclick = () => act('scratch');
+  document.getElementById('negotiateBtn').onclick = () => act('negotiate');
+  document.getElementById('ignoreBtn').onclick = () => act('ignore');
+  cat.onclick = () => act('scratch');
+  document.getElementById('resetBtn').onclick = () => {
+    mood = 0; trust = 0; won = false;
+    Object.keys(counts).forEach(k => counts[k] = 0);
+    cat.classList.remove('purr');
+    speech.textContent = '"No. This keyboard is mine now."';
+    document.getElementById('win').classList.remove('show');
+    document.getElementById('typeHint').textContent = 'The cat is watching your fingers. It has opinions.';
+    ['foodBtn','playBtn','scratchBtn','negotiateBtn','ignoreBtn'].forEach(id => document.getElementById(id).disabled = false);
+    render();
+  };
+
+  const typing = document.getElementById('typing');
+  const catTyping = ['asdfghjkl;', 'mmmmmmmm', 'qwertyuiop', 'zzzzzz', ';;;;;;', 'pawpawpaw'];
+  typing.addEventListener('input', () => {
+    if (won) return;
+    if (Math.random() < 0.35) {
+      const junk = catTyping[Math.floor(Math.random() * catTyping.length)];
+      typing.value += junk;
+      speech.textContent = '"I helped. You are welcome."';
+      cat.classList.remove('wiggle'); void cat.offsetWidth; cat.classList.add('wiggle');
+    }
+  });
+  render();
+</script>
+</body>
+</html>
