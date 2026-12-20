@@ -1,3 +1,8 @@
+![make.fun badge](https://make.fun/badge/u-jackxyz72-deny-everything-the-cat-on-the-keyboard-ffa826e7.svg)
+![rank](https://make.fun/badge/u-jackxyz72-deny-everything-the-cat-on-the-keyboard-ffa826e7/mmj1819/cat-keyboard/rank.svg)
+![reward](https://make.fun/badge/u-jackxyz72-deny-everything-the-cat-on-the-keyboard-ffa826e7/mmj1819/cat-keyboard/reward.svg)
+Bounty: https://make.fun/bounty/u-jackxyz72-deny-everything-the-cat-on-the-keyboard-ffa826e7
+
 # Deny Everything: The Cat on the Keyboard
 
 A tiny static web game. The cat is on your keyboard. The cat says no.
